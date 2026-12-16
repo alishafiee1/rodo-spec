@@ -11,7 +11,7 @@ scope:
   forbidden: []
 ---
 
-{{two to five plain lines: what the user gets. Details are in spec.md.}}
+{{two to five plain lines: what the user gets, with no technical terms. `rodo explain` shows exactly this to the user. Details are in spec.md.}}
 
 ## Progress notes
 
@@ -30,3 +30,4 @@ scope:
 <!-- - [ ] User approval: simple.md and scenarios [approval] — add only when the user asked for a human approval -->
 - [ ] {{step 1: a concrete task + how you know it is done}}
 - [ ] {{step 2}}
+- [ ] Cleanup done; tests and error handling kept (clean.md)

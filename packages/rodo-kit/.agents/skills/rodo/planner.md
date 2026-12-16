@@ -56,7 +56,7 @@ Yes, for every new feature, change or improvement, and for every change to behav
 |---|---|
 | QUICK | none; one `CHANGELOG.md` line |
 | STANDARD | `spec.md` (with Acceptance criteria, Documentation Impact, Open Questions, Decisions); a short `simple.md` (it is the human brief shown on the web, and the validator warns `CYCLE_SIMPLE_MISSING`); `acceptance.feature` optional |
-| MAJOR | `simple.md` + `design.md` + `spec.md` + `acceptance.feature`; architecture decisions in `design.md` `## Decisions` plus one `MEMORY.md` line |
+| MAJOR | `simple.md` + `design.md` + `spec.md` + `acceptance.feature`; architecture decisions in `design.md` `## Decisions`, recorded with `rodo decision add` when the card closes |
 
 `simple.md` is the **human brief**: what the user gets, why, what is not included, one example. **No implementation details.** Technical details go in `spec.md` and `design.md`. There is no ADR folder.
 

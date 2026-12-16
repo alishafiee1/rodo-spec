@@ -1,9 +1,14 @@
 {
-  "version": "2.3.0",
+  "version": "2.8.0",
   "files": [
     {
       "src": ".agents/skills/rodo/SKILL.md",
       "dest": ".agents/skills/rodo/SKILL.md",
+      "owner": "kit"
+    },
+    {
+      "src": ".agents/skills/rodo/clean.md",
+      "dest": ".agents/skills/rodo/clean.md",
       "owner": "kit"
     },
     {
@@ -24,6 +29,11 @@
     {
       "src": ".agents/skills/rodo/project-docs.md",
       "dest": ".agents/skills/rodo/project-docs.md",
+      "owner": "kit"
+    },
+    {
+      "src": ".agents/skills/rodo/review.md",
+      "dest": ".agents/skills/rodo/review.md",
       "owner": "kit"
     },
     {
@@ -84,6 +94,11 @@
     {
       "src": ".agents/skills/rodo/testing.md",
       "dest": ".agents/skills/rodo/testing.md",
+      "owner": "kit"
+    },
+    {
+      "src": ".agents/skills/rodo/version-test.md",
+      "dest": ".agents/skills/rodo/version-test.md",
       "owner": "kit"
     }
   ],

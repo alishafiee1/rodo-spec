@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { CardFile } from '../core/cards';
 import type { Ctx } from '../core/context';
+import { hasDecisions, readDecisions } from '../core/decisions';
 import { readJson } from '../core/fs-atomic';
 import { pickLang, t } from '../core/i18n';
 import { ago, stamp } from '../core/time';
@@ -90,7 +91,10 @@ export async function runResume(ctx: Ctx, query: string | undefined, a: { full?:
   const lastFail = lastRun && !lastRun.passed && lastRun.signature
     ? `${lastRun.signature} ×${streak(runs.slice(0, -1), lastRun.signature)} — ${lastRun.message.slice(0, 120)}   [from .rodo/runs]`
     : 'none';
-  const mem = (memText ?? '').split(/\r?\n/).filter((l) => l.startsWith('- ') && !l.includes('{{')).slice(-5);
+  // with decisions/: the newest live decisions; else the last lines of a hand-written MEMORY.md
+  const mem = hasDecisions(ref.dir)
+    ? readDecisions(ref.dir).decisions.filter((x) => x.status === 'accepted').slice(-5).map((x) => `- ${x.number} ${x.category}: ${x.title}. ${x.reason.split(/\r?\n/)[0]}`)
+    : (memText ?? '').split(/\r?\n/).filter((l) => l.startsWith('- ') && !l.includes('{{')).slice(-5);
   const dirOfCard = dirname(card.abs);
 
   const fields: ResumeData['fields'] = {

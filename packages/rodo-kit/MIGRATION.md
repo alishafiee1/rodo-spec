@@ -2,6 +2,21 @@
 
 Kit 2.1+ is installed and updated by `rodo init` (the 2.0 scripts `rodo-install.cjs` and `rodo-update.cjs` are replaced by it). Do the steps for every version you skipped.
 
+## 2.7.0 → 2.8.0 (decisions as files)
+
+- `rodo decision add "<decision>" --because "<why>"` writes `rodo/<project>/decisions/NNN-slug.md` and regenerates `MEMORY.md` (live decisions by category, replaced ones in an archive). `--supersedes NNN` replaces an old decision without deleting it.
+- The first `rodo decision add` on an old project converts the hand-written `MEMORY.md` lines into files; the whole old text is kept as `decisions/000-imported-memory.md`. Lines that do not match `- YYYY-MM-DD — decision. چون reason.` stay only there: check that file once.
+- `rodo resume` shows the newest live decisions; `rodo doctor` warns when `MEMORY.md` passes 150 lines and fails on a broken decision file.
+- Nothing else changes; a project that never runs `rodo decision` keeps its hand-written `MEMORY.md`.
+
+## 2.2.1 → 2.7.0 (clean code, review, plain words, version test)
+
+- New kit files: `clean.md` (clean-code formulas) and `review.md` (review checklists). `rodo init` adds them; nothing is removed.
+- Card templates: plain-words hint on the opening text and a `Cleanup done` checklist step. Existing cards need no change.
+- New command: `rodo explain [card]` prints a card in plain words.
+- New kit file: `version-test.md` (how to compare the output of two kit versions with fresh helpers).
+- `rodo init` is stricter about boards: a bound project needs `--rebind` to move, and one board cannot be bound to two folders. `rodo sync` resets its position when `project.json` points to another board, and does not push to an archived board.
+
 ## 2.2.1 → 2.3.0 (two plain project docs)
 
 What changes:

@@ -1,6 +1,6 @@
 {
   "name": "@rodo/card-format",
-  "version": "2.3.0",
+  "version": "2.8.0",
   "private": true,
   "type": "module",
   "main": "./dist/cjs/index.cjs",
@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@rodo/protocol": "workspace:*",
-    "yaml": "^2.7.0"
+    "yaml": "^2.8.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

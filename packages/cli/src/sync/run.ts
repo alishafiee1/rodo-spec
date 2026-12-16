@@ -84,6 +84,11 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
         exit = 4;
       } else {
         state ??= newState({ serverUrl, apiBaseUrl: serverUrl, boardId: project.boardId, deviceId: tok.deviceId });
+        if (state.boardId !== project.boardId) {
+          // project.json now points to another board (a teammate rebound it): the old position would skip cards of the new board
+          notes.push(`BOARD_CHANGED: project.json points to board ${project.boardId}, the sync state was for ${state.boardId}; the sync position was reset`);
+          state = newState({ serverUrl, apiBaseUrl: serverUrl, boardId: project.boardId, deviceId: tok.deviceId });
+        }
         const online = await runOnline();
         if (online) mode = 'online';
       }
@@ -174,6 +179,12 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
 
     st.meta = await http.get<MetaResponse>(`/v1/sync/boards/${boardId}/meta`);
     mode = 'online';
+    let noPush = !!flags.pullOnly;
+    if (st.meta.board.archived) {
+      noPush = true;
+      notes.push('BOARD_ARCHIVED: this board is archived on the web; cards were pulled, nothing was pushed');
+      exit = Math.max(exit, 1);
+    }
 
     if (flags.check) {
       const m = await http.post<{ stale: string[]; unknown: string[]; archived: string[]; deleted: string[]; syncSeq: string }>(`/v1/sync/boards/${boardId}/manifest`, {
@@ -228,7 +239,7 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
 
     // ---- plan and push ----
     const allValid = scan.filter((c) => c.model && c.errors.length === 0);
-    if (!flags.pullOnly) {
+    if (!noPush) {
       const planned = plan(st, scan, allValid, remoteSeen, offsetMs);
       if (flags.dryRun) {
         notes.push(`DRY_RUN: would push ${planned.length} op(s); nothing was written`);
@@ -338,7 +349,10 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
       }
       const entry = st.cards[id];
       const base = (entry ? readBase(dir, id) : null) ?? remote.get(id) ?? null;
-      if (!base) continue;
+      if (!base) {
+        add(c.path, 'warnings', 'CARD_NOT_ON_BOARD', 'this card has an id the board does not know (maybe from another board); it was not pushed. Remove the "id:" line to create it as a new card');
+        continue;
+      }
       const changes = diffModels(cardStateToModel(base), m);
       const simple = simpleInfo(c, entry);
       const moved = !!entry && entry.path !== c.path;

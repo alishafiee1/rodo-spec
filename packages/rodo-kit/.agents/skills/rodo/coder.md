@@ -61,6 +61,10 @@ A review never replaces tests. Its findings go back to FIX.
 
 **FIX loop** — FIX → VERIFY until everything passes (→ DONE) or the stuck rule applies: the **same failure twice** (same failure signature, or the same error at the same place) → `status: blocked` with `blockerType: test` or `technical` (SKILL.md "Stuck rule"). Different failures do not count.
 
+## Clean before you close
+
+When the steps are done and verified, follow `clean.md` (and `review.md` for MAJOR), then tick `Cleanup done`.
+
 ## End of every session
 
 Follow "Session close" in SKILL.md. Always finish with `rodo sync`.
@@ -70,7 +74,7 @@ Follow "Session close" in SKILL.md. Always finish with `rodo sync`.
 The folder does not move.
 1. Card: `status: done`.
 2. `MAP.md`: add the cycle under `## انجام‌شده` (one line, link to simple.md or the card folder) and update "الان کجاییم".
-3. `MEMORY.md`: append each `## Decisions` line of spec.md as `- YYYY-MM-DD — <decision>. چون <reason>. (cycle NNN)`.
+3. Decisions: for each `## Decisions` line of spec.md run `rodo decision add "<decision>" --because "<reason>" --category <area> --cycle NNN`. When it replaces an older decision add `--supersedes NNN` (the old one moves to the archive; nothing is deleted). `MEMORY.md` is generated from `decisions/`: never edit it by hand.
 4. `project/project-overview.md` and `project/how-it-works.md`: make them match what was built and tick the part if all of it is finished (`project-docs.md`).
 5. Commit the MAP, MEMORY and project docs change. Later changes to this behaviour need a new card; changes that do not touch behaviour go to `small-change.md`.
 

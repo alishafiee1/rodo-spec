@@ -1,5 +1,5 @@
-/** Built-in board server. The site address is not final: override with `RODO_SERVER` or `--server`. */
-export const BUILTIN_SERVER = 'https://rodo.n3xus.ir';
+/** Built-in board server (Nykya, the main site). Pick another site, e.g. the test server, with `--server` or `RODO_SERVER`. */
+export const BUILTIN_SERVER = 'https://nykya.com';
 
 /** `RODO_SERVER` env (trimmed, no trailing slash), else the built-in address. */
 export function defaultServer(env: NodeJS.ProcessEnv = process.env): string {

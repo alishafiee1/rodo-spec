@@ -1,4 +1,4 @@
-# The RODO method: guide for people (kit 2.3.0)
+# The RODO method: guide for people (kit 2.8.0)
 
 > This file is for you, not for the AI. The AI reads the same rules from `.agents/skills/rodo/`.
 
@@ -35,7 +35,8 @@ rodo/
 └── <project>/
     ├── project.json           board binding and settings (no secrets)
     ├── MAP.md                 what the project is, where we are, done, cancelled, next
-    ├── MEMORY.md              important decisions, one line each with "because"
+    ├── MEMORY.md              live decisions by category; generated from decisions/
+    ├── decisions/             one file per decision; a replaced decision is archived, never deleted
     ├── CHANGELOG.md           small changes without a card, one line each
     ├── RULES.md               this file
     ├── project/               brief, architecture, glossary, project-overview, how-it-works (always current)

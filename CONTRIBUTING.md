@@ -81,6 +81,8 @@ npm pack
 
 This creates an installable `.tgz` package containing the compiled binary, bundled dependencies, and the `dist/kit/` assets.
 
+The Windows double-click installer (`packages/rodo-kit/installer/`) is not in the npm package. Its maintenance notes are in `packages/rodo-kit/installer/README.md`.
+
 ---
 
 ## Pull Request Guidelines

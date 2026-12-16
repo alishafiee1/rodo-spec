@@ -13,6 +13,7 @@ import { ApiError } from '../net/errors';
 import { CLI_VERSION } from './version';
 import { defaultServer } from './server';
 import type { MetaResponse } from '@rodo/protocol';
+import { hasDecisions, readDecisions } from '../core/decisions';
 import { isGitRepo, lsFiles, repoFingerprint } from '../core/git';
 import { loadKit, readKitJson } from '../kit/install';
 import { missingGitignoreLines } from '../kit/project-scaffold';
@@ -35,6 +36,9 @@ function walk(dir: string, out: string[] = []): string[] {
 const gitHooksPath = (root: string): string | null => {
   try { return execFileSync('git', ['config', 'core.hooksPath'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
 };
+/** above this, resume and the AI spend real tokens on the memory every session */
+const MEMORY_LINES = 150;
+
 const hasGit = (): boolean => {
   try { execFileSync('git', ['--version'], { stdio: 'ignore' }); return true; } catch { return false; }
 };
@@ -68,6 +72,13 @@ export function localChecks(d: Discovery): Check[] {
     const bundled = loadKit().manifest.version;
     if (verCmp(kit.kitVersion, bundled) < 0) add('kit', null, 'WARN', `kit ${kit.kitVersion} is older than the bundled kit ${bundled}`, 'rodo init updates it');
     else add('kit', null, 'OK', `kit ${kit.kitVersion}`);
+  }
+  for (const p of d.projects.filter((x) => !x.legacy)) {
+    const mem = join(p.dir, 'MEMORY.md');
+    const lines = existsSync(mem) ? readFileSync(mem, 'utf8').split(/\r?\n/).length : 0;
+    if (lines > MEMORY_LINES) add('memory', p.slug, 'WARN', `MEMORY.md is ${lines} lines; the AI reads it every session`, hasDecisions(p.dir) ? 'supersede old decisions (rodo decision add --supersedes NNN) so they move to the archive' : 'run rodo decision import, then supersede old decisions so they move to the archive');
+    const { problems } = readDecisions(p.dir);
+    for (const x of problems) add('decisions', p.slug, 'FAIL', x, 'fix the file in rodo/' + p.slug + '/decisions/');
   }
   const kept = walk(join(root, '.agents')).filter((p) => p.endsWith('.rodo-new'));
   if (kept.length) add('kit-files', null, 'WARN', `${kept.length} kit file(s) changed locally (*.rodo-new present)`, 'compare each file with its .rodo-new copy, then delete the .rodo-new file');

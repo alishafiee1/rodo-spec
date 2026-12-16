@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ConnectResponse, MetaResponse } from '@rodo/protocol';
 import { apiHttp, loginConnect, loginDeviceCode } from '../auth/login';
@@ -59,10 +60,16 @@ export async function connectProject(ctx: Ctx, root: string, slug: string, a: In
   const me = await http.get<Me>('/v1/devices/me');
 
   // 9. which board
+  // a bound project keeps its board unless the user says --rebind: the cards on disk belong to the old one
+  const guardRebind = (id: string | null) => {
+    if (current.boardId && id !== current.boardId && !a.rebind) {
+      throw new CliError('ALREADY_BOUND', `ALREADY_BOUND: rodo/${slug} is bound to board ${current.boardId}. To move it to another board on purpose, run rodo init --rebind`, 2);
+    }
+  };
   let boardId: string;
-  if (connectBoard) boardId = connectBoard.id;
-  else if (a.board) boardId = a.board;
-  else if (a.createBoard) boardId = await createBoard(ctx, http, me, slug, current.name, root);
+  if (connectBoard) { guardRebind(connectBoard.id); boardId = connectBoard.id; }
+  else if (a.board) { guardRebind(a.board); boardId = a.board; }
+  else if (a.createBoard) { guardRebind(null); boardId = await createBoard(ctx, http, me, slug, current.name, root); }
   else {
     const boards = await http.get<{ id: string; title: string; workspace: { name: string }; canWrite: boolean }[]>('/v1/sync/boards');
     const canCreate = me.scopes.includes('boards:create');
@@ -70,8 +77,11 @@ export async function connectProject(ctx: Ctx, root: string, slug: string, a: In
       throw new CliError('NO_BOARDS', 'NO_BOARDS: you have no board yet. Create one on the web, then run rodo init again.', 4);
     }
     const n = await pick(ctx, 'Boards:', boards.map((b) => `${b.title} (${b.workspace.name})${b.canWrite ? '' : ' [read only]'}`), canCreate ? 'create a new board' : undefined);
+    guardRebind(n === 0 ? null : boards[n - 1]!.id);
     boardId = n === 0 ? await createBoard(ctx, http, me, slug, current.name, root) : boards[n - 1]!.id;
   }
+  const taken = discover(root).projects.find((p) => p.slug !== slug && p.project?.boardId === boardId && p.project.serverUrl === server);
+  if (taken) throw new CliError('BOARD_ALREADY_USED', `BOARD_ALREADY_USED: board ${boardId} is already bound to rodo/${taken.slug}; one board belongs to one project folder`, 2);
   data.boardId = boardId;
 
   // 11. bind
@@ -92,6 +102,7 @@ export async function connectProject(ctx: Ctx, root: string, slug: string, a: In
     if (e instanceof ApiError) throw new CliError(e.code, `${e.code}: ${e.message}`, e.status === 401 ? 4 : 1);
     throw e;
   }
+  if (current.boardId && current.boardId !== boardId) rmSync(join(projectDir, '.rodo', 'base'), { recursive: true, force: true });
   writeProject(projectDir, { ...current, serverUrl: server, boardId, repoFingerprint: fp });
   const state = newState({ serverUrl: server, apiBaseUrl, boardId, deviceId: me.deviceId });
   state.meta = meta;

@@ -5,6 +5,7 @@ import { discover, findRoot } from '../core/discovery';
 import { usage } from '../core/errors';
 import { isGitRepo } from '../core/git';
 import { readProject, slugProblem, slugify } from '../core/project';
+import { offerExtras, parseExtras } from '../kit/extras';
 import { installKit } from '../kit/install';
 import { applyMigration, detectLegacy, planMigration } from '../kit/legacy-migrate';
 import { connectProject } from './init-connect';
@@ -12,7 +13,7 @@ import { addGitignore, missingGitignoreLines, scaffoldProject } from '../kit/pro
 
 export interface InitArgs {
   project?: string; name?: string; server?: string; connect?: string; board?: string; createBoard?: boolean;
-  methodOnly?: boolean; noKitUpdate?: boolean; dryRun?: boolean; yesFiles?: boolean;
+  methodOnly?: boolean; noKitUpdate?: boolean; dryRun?: boolean; yesFiles?: boolean; extras?: string; rebind?: boolean;
 }
 
 /** ref/13 §2 steps 1-6 (+ §L). The server steps arrive with P3b, so every run here is method-only. */
@@ -37,6 +38,8 @@ export async function runInit(ctx: Ctx, a: InitArgs): Promise<number> {
     for (const f of r.kept) out.line(`KIT_FILE_KEPT: ${f} (you changed it; compare with ${f}.rodo-new)`);
     for (const f of r.blocks) out.line(`${f}: RODO block ${a.dryRun ? 'would be ' : ''}updated`);
     data.kit = r;
+    const extras = await offerExtras(ctx, root, parseExtras(a.extras), a.dryRun);
+    if (Object.keys(extras).length) data.extras = extras;
   }
 
   // 3. legacy layout
@@ -93,9 +96,8 @@ export async function runInit(ctx: Ctx, a: InitArgs): Promise<number> {
     data.created = created;
   }
 
-  // 5. .gitignore
-  // method-only: card files stay in git (there is no board to hold them); connecting adds the card line
-  const gi = { cards: !a.methodOnly };
+  // 5. .gitignore (state/inbox only here; CARD_LINE only after successful bind in connectProject)
+  const gi = { cards: false };
   const missing = missingGitignoreLines(root, gi);
   let gitignoreDone = !missing.length;
   if (missing.length) {

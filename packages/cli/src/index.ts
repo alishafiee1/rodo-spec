@@ -4,6 +4,8 @@ import { CliError } from './core/errors';
 import { Out, type GlobalOpts } from './core/output';
 import { runLogin, runLogout, runDevices } from './commands/auth';
 import { runDoctor } from './commands/doctor';
+import { runExplain } from './commands/explain';
+import { runDecisionAdd, runDecisionImport, runDecisionList } from './commands/decision';
 import { runInit } from './commands/init';
 import { runNew } from './commands/new';
 import { runResume } from './commands/resume';
@@ -30,6 +32,7 @@ Getting started:
   rodo new "Delete a note"                   start the next cycle (card, simple.md, spec.md)
   rodo validate --strict                     check the cards (exit 1 on errors)
   rodo resume <card>                         context for an AI session
+  rodo explain <card>                        the card in plain words, for you
   rodo test <card>                           run the card test and catch repeated failures
   rodo init --project <slug> --create-board  later: connect a board, then rodo sync`);
 
@@ -38,11 +41,13 @@ Getting started:
     .option('--server <url>', 'board server (default: RODO_SERVER, else the built-in server)')
     .option('--connect <code>', 'one-time connect code from the board website (skips the device code)')
     .option('--board <id>', 'bind to an existing board')
+    .option('--rebind', 'move a bound project to another board (the old sync state is dropped)')
     .option('--create-board', 'create a new board for this project')
     .option('--method-only', 'no server: install the kit and create the project folder only')
     .option('--no-kit-update', 'skip the kit step')
     .option('--dry-run', 'print the plan, write nothing')
     .option('--yes-files', 'answer yes to the .gitignore question')
+    .option('--extras <list>', 'optional add-ons: graphify,project-map | all | none (default: ask in a terminal)')
     .addHelpText('after', `
 Examples:
   rodo init --method-only --project notely --lang en   kit + project folder, no server
@@ -80,6 +85,24 @@ Examples:
 
   program.command('resume [card]').description('print the context of a card for an AI session').option('--full')
     .action((card: string | undefined, o) => run((ctx) => runResume(ctx, card, o)));
+
+  program.command('explain [card]').description('describe a card in plain words for the user (read-only)')
+    .action((card: string | undefined) => run((ctx) => runExplain(ctx, card)));
+
+  const decision = program.command('decision').description('project decisions (ADR): one file each in rodo/<project>/decisions/, MEMORY.md is generated from them');
+  decision.command('add <title>').description('record a decision; --supersedes NNN archives the old one')
+    .requiredOption('--because <why>', 'the reason, one sentence')
+    .option('--category <name>', 'group in MEMORY.md (default: general)')
+    .option('--supersedes <NNN>', 'the decision this one replaces')
+    .option('--cycle <NNN>', 'the cycle that made it')
+    .option('--slug <kebab-slug>', 'file name (needed for a non-latin title)')
+    .action((title: string, o) => run((ctx) => runDecisionAdd(ctx, title, o)));
+  decision.command('list').description('live decisions (--all: the archive too)')
+    .option('--all').option('--category <name>')
+    .action((o) => run((ctx) => runDecisionList(ctx, o)));
+  decision.command('import').description('turn the lines of a hand-written MEMORY.md into decision files (once)')
+    .option('--dry-run', 'print what would be created, write nothing')
+    .action((o) => run((ctx) => runDecisionImport(ctx, o)));
 
   program.command('test [card]').description('run the card test command and track failure signatures')
     .option('--adapter <adapter>', 'web|api|cli|mobile|iot|other')

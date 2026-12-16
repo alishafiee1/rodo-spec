@@ -1,10 +1,22 @@
-import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { diffModels, failureSignature, parseCard, serializeCard, threeWay, validateCard } from '../src/index';
-import { card, codes, ctx, here, model, read, validate } from './helpers';
+import { card, codes, ctx, model, validate } from './helpers';
 
-const KIT = '../../rodo-kit/fixtures/kit-2.0.0/example/rodo/cycles/';
-const kitCards = readdirSync(here(KIT)).map((d) => ({ d, text: read(`${KIT}${d}/card.rodo.md`) }));
+// Three schemaVersion 1 cards in the shape the kit 2.0 template produced. They are written here (not read from the
+// kit fixture) because the fixture's *.rodo.md files are git-ignored and are missing on a fresh clone.
+const v1Card = (d: string, status: string, note: string): string => [
+  '---', 'schemaVersion: 1', 'boardId: "b1"', `title: "${d.slice(0, 3)} — ${d.slice(4)}"`, `status: ${status}`, 'priority: medium', 'members: []', '---', '',
+  'کاربر نتیجهٔ این کار را در برنامه می‌بیند.', '',
+  '## Progress notes', '', '- Updated: 2026-05-01', '- Done: بخشی از کار', '- Remaining: بقیهٔ کار', note, '',
+  '## Refs', '', `- [توضیح ساده](/rodo/cycles/${d}/simple.md)`, `- [سند فنی](/rodo/cycles/${d}/spec.md)`, '',
+  '## Checklist: قدم‌ها', '', '- [x] قدم اول', '',
+].join('\n');
+
+const kitCards = [
+  { d: '001-catalog', text: v1Card('001-catalog', 'done', '- Blocker: none') },
+  { d: '002-discount-code', text: v1Card('002-discount-code', 'in_progress', '- Blocker: none') },
+  { d: '003-gift-wrap', text: v1Card('003-gift-wrap', 'cancelled', '- Cancelled: مریم فعلاً این قابلیت را نمی‌خواهد') },
+];
 
 describe('R3 kit 2.0 example cards', () => {
   for (const { d, text } of kitCards) {

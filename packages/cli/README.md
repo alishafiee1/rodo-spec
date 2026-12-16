@@ -38,7 +38,9 @@ When initialized within a repository, RODO organizes agent capabilities, project
         ├── project/
         │   ├── brief.md              # Plain-language project overview
         │   ├── architecture.md       # Stack, components, data model & test setup
-        │   └── glossary.md           # Domain terms and definitions
+        │   ├── glossary.md           # Domain terms and definitions
+        │   ├── project-overview.md   # Plain plan for a client: parts, ticked when finished
+        │   └── how-it-works.md       # How each part works and why, for a beginner
         └── cycles/
             └── NNN-slug/             # Discrete feature/task cycle (e.g., 001-auth-flow)
                 ├── card.rodo.md      # Cycle card metadata, checklist, refs & progress notes
@@ -56,6 +58,10 @@ When initialized within a repository, RODO organizes agent capabilities, project
 
 - **Node.js**: `>= 20.0.0`
 - **npm**, **pnpm**, or **yarn**
+
+### Windows one-click setup (for non-developers)
+
+Get `rodo-setup.bat` and `rodo-setup.ps1` (source: `packages/rodo-kit/installer/` in the repository, or the download link your team gives you), keep them in the same folder, then double-click `rodo-setup.bat`. It checks Node.js 20+, Git and the `rodo` command, installs what is missing with `winget`, and writes a report to `%USERPROFILE%odo-setup-report.txt`. If it shows `FAIL` or `MISSING`, send that file to the person who gave you the installer. It never updates itself; to get a newer installer, download it again.
 
 ### Global Install via npm (Recommended)
 
@@ -122,10 +128,10 @@ rodo doctor
 
 ## Connecting to a RODO Board (3 Ways)
 
-You can connect an existing method-only project—or initialize a brand-new project—with a RODO Kanban board server (default: `https://rodo.n3xus.ir`) at any time. Connecting binds `rodo/<project>/project.json` to the board and runs the initial sync automatically.
+You can connect an existing method-only project—or initialize a brand-new project—with a RODO Kanban board server (default: `https://nykya.com`) at any time. Connecting binds `rodo/<project>/project.json` to the board and runs the initial sync automatically.
 
 ### Way 1: One-Step Connect Code from the Web Board (Fastest)
-Open your board on the web (`https://rodo.n3xus.ir`), click **"Connect Device" («اتصال دستگاه»)** to generate a one-time code, and run:
+Open your board on the web (`https://nykya.com`), click **"Connect Device" («اتصال دستگاه»)** to generate a one-time code, and run:
 ```bash
 rodo init --project myapp --connect RODO-XXXX-XXXX
 ```
@@ -157,8 +163,19 @@ Once connected, run `rodo sync` at the start and end of every work session:
 rodo sync
 ```
 
-- **Default Server**: `https://rodo.n3xus.ir`
-- **Custom Server**: Pass `--server <url>` or set `export RODO_SERVER="https://rodo.n3xus.ir"`.
+- **Default Server**: `https://nykya.com`
+- **Custom Server**: Pass `--server <url>` or set `export RODO_SERVER="https://rodo.n3xus.ir"` (for example, the test server).
+
+### Connection safety (what `rodo` refuses, and why)
+
+| You see | It means | What to do |
+| :--- | :--- | :--- |
+| `ALREADY_BOUND` | This project folder already has a board; the cards on disk belong to it. | To move on purpose: `rodo init --rebind --board <id>`. |
+| `BOARD_ALREADY_USED` | Another folder in this repo already uses that board. | One board per folder; pick another board. |
+| `BOARD_CHANGED` | `project.json` now points to a different board (for example after `git pull`). | Nothing; the sync position was reset and the new board's cards are pulled. |
+| `BOARD_ARCHIVED` | The board was archived on the web. | Cards are pulled, nothing is pushed. Unarchive it on the web. |
+| `CARD_NOT_ON_BOARD` | A card file has an id the board does not know (maybe from another board). | Remove its `id:` line to create it as a new card. |
+| `REPOSITORY_MISMATCH` | This is not the repository the board was bound to (exit 6). | Run `rodo` from the original repository. |
 
 ---
 
@@ -168,8 +185,10 @@ The CLI executable is `rodo`. Global flags `--project <slug>`, `--lang <fa|en>`,
 
 | Command | Arguments / Flags | Description |
 | :--- | :--- | :--- |
-| `rodo init` | `[--method-only] [--project <slug>] [--name <name>] [--lang <fa\|en>] [--connect <code>] [--board <id>] [--create-board] [--server <url>] [--no-kit-update] [--dry-run] [--yes-files]` | Installs or updates the RODO kit, scaffolds `rodo/<project>/`, and optionally binds & syncs with a board. |
+| `rodo init` | `[--method-only] [--project <slug>] [--name <name>] [--lang <fa\|en>] [--connect <code>] [--board <id>] [--rebind] [--create-board] [--server <url>] [--no-kit-update] [--dry-run] [--yes-files]` | Installs or updates the RODO kit, scaffolds `rodo/<project>/`, and optionally binds & syncs with a board. |
 | `rodo new` | `"<title>" [--slug <kebab-slug>] [--major] [--dry-run] [--project <slug>]` | Creates the next `rodo/<project>/cycles/NNN-slug/` folder with `card.rodo.md`, `simple.md`, and `spec.md`. |
+| `rodo decision` | `add "<decision>" --because "<why>" [--category <name>] [--supersedes NNN] [--cycle NNN]` · `list [--all]` · `import [--dry-run]` | Records one decision per file in `rodo/<project>/decisions/` and regenerates `MEMORY.md` (live decisions by category, replaced ones archived). |
+| `rodo explain` | `[card] [--project <slug>]` | Describes a card in plain, non-technical words (what you get, state, steps left). |
 | `rodo resume` | `[card] [--full] [--project <slug>]` | Prints compact context of the active or specified card for an AI session (`--full` includes architecture & `simple.md`). |
 | `rodo validate` | `[paths...] [--strict] [--project <slug>]` | Validates card files and cycle references (`--strict` exits with code `1` on errors for CI). |
 | `rodo test` | `[card] [--adapter <web\|api\|cli\|mobile\|iot\|other>] [--project <slug>]` | Runs the card's test command and tracks repeated failure signatures (`RODO_STUCK`). |
@@ -206,6 +225,11 @@ This project is licensed under the [MIT License](LICENSE).
 
 ### ۱. نصب
 
+#### نصب یک‌کلیکی روی ویندوز (برای کاربر غیرفنی)
+
+فایل‌های `rodo-setup.bat` و `rodo-setup.ps1` را در یک پوشه نگه دارید (منبع: پوشهٔ `packages/rodo-kit/installer/` در مخزن، یا لینک دانلودی که تیم به شما داده)، سپس `rodo-setup.bat` را دوبار کلیک کنید. این فایل Node.js نسخهٔ ۲۰ به بالا، گیت (Git) و دستور `rodo` را بررسی می‌کند، آن‌هایی را که نیستند با `winget` (ابزار نصب ویندوز) نصب می‌کند، و یک گزارش متنی در `%USERPROFILE%odo-setup-report.txt` می‌نویسد. اگر در گزارش `FAIL` یا `MISSING` دیدید، همین فایل را برای کسی که این فایل را داده بفرستید. نسخهٔ تازهٔ نصب‌کننده را فقط با دانلود دوباره می‌گیرید؛ خودش آپدیت نمی‌شود.
+
+
 پیشنیاز: **Node.js نسخهٔ ۲۰ یا بالاتر**. برای نصب سراسری از طریق `npm`:
 
 ```bash
@@ -230,10 +254,10 @@ rodo status --local
 
 ### ۳. اتصال به سرور و تختهٔ RODO (به ۳ روش)
 
-هر زمان که بخواهید کارت‌های پروژه را روی برد وب RODO (به‌طور پیش‌فرض `https://rodo.n3xus.ir`) ببینید و همگام‌سازی کنید، می‌توانید یکی از سه روش زیر را به کار ببرید:
+هر زمان که بخواهید کارت‌های پروژه را روی برد وب RODO (به‌طور پیش‌فرض `https://nykya.com`) ببینید و همگام‌سازی کنید، می‌توانید یکی از سه روش زیر را به کار ببرید:
 
 #### روش اول: اتصال تک‌مرحله‌ای با کد اتصال از داخل برد وب (سریع‌ترین روش)
-وارد برد خود در وب‌سایت `https://rodo.n3xus.ir` شوید، روی دکمهٔ **«اتصال دستگاه»** کلیک کنید تا کد یک‌بارمصرف ساخته شود و سپس در ترمینال بزنید:
+وارد برد خود در وب‌سایت `https://nykya.com` شوید، روی دکمهٔ **«اتصال دستگاه»** کلیک کنید تا کد یک‌بارمصرف ساخته شود و سپس در ترمینال بزنید:
 
 ```bash
 rodo init --project myapp --connect RODO-XXXX-XXXX
@@ -267,7 +291,18 @@ rodo init --project myapp --create-board
 rodo sync
 ```
 
-> **نکته:** آدرس پیش‌فرض سرور `https://rodo.n3xus.ir` است. برای استفاده از سرور دیگر می‌توانید متغیر محیطی `RODO_SERVER` را تنظیم کنید یا فلگ `--server <url>` را بدهید.
+#### ایمنی اتصال (ابزار چه چیزی را رد می‌کند)
+
+| پیام | معنی | کار شما |
+| :--- | :--- | :--- |
+| `ALREADY_BOUND` | این پوشه از قبل برد دارد و کارت‌های روی دیسک مال همان برد است. | برای جابه‌جایی عمدی: `rodo init --rebind --board <id>` |
+| `BOARD_ALREADY_USED` | پوشهٔ دیگری در همین مخزن همین برد را دارد. | هر برد فقط یک پوشه؛ برد دیگری انتخاب کنید. |
+| `BOARD_CHANGED` | فایل `project.json` به برد دیگری اشاره می‌کند (مثلاً بعد از `git pull`). | کاری لازم نیست؛ جای همگام‌سازی صفر شد و کارت‌های برد جدید می‌آیند. |
+| `BOARD_ARCHIVED` | برد روی وب بایگانی شده است. | کارت‌ها گرفته می‌شوند ولی چیزی فرستاده نمی‌شود؛ برد را روی وب از بایگانی درآورید. |
+| `CARD_NOT_ON_BOARD` | شناسهٔ این کارت را برد نمی‌شناسد (شاید از برد دیگر باشد). | خط `id:` را پاک کنید تا کارت جدید ساخته شود. |
+| `REPOSITORY_MISMATCH` | این همان مخزنی نیست که برد به آن وصل شده (کد خروج ۶). | از مخزن اصلی اجرا کنید. |
+
+> **نکته:** آدرس پیش‌فرض سرور `https://nykya.com` است. برای استفاده از سرور دیگر می‌توانید متغیر محیطی `RODO_SERVER` را تنظیم کنید یا فلگ `--server <url>` را بدهید.
 
 ### ۴. دستورات پرکاربرد روزانه
 
