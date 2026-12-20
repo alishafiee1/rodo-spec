@@ -5,7 +5,7 @@ description: RODO project method. Use whenever the repo has a rodo/ folder or *.
 
 > یادداشت فارسی: این مهارت برای AI است؛ فقط فایل لازم را از جدول زیر بخوان. نسخهٔ انسانی در `rodo/<project>/RULES.md` است.
 
-# RODO method (kit 2.9.0)
+# RODO method (kit 2.9.1)
 
 RODO is a way of working, not a gate. Nothing blocks a commit, a test or a status.
 

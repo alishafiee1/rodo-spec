@@ -1,5 +1,5 @@
 {
-  "version": "2.9.0",
+  "version": "2.9.1",
   "files": [
     {
       "src": ".agents/skills/rodo/SKILL.md",
@@ -94,6 +94,11 @@
     {
       "src": ".agents/skills/rodo/templates/spec.md",
       "dest": ".agents/skills/rodo/templates/spec.md",
+      "owner": "kit"
+    },
+    {
+      "src": ".agents/skills/rodo/templates/work-card.md",
+      "dest": ".agents/skills/rodo/templates/work-card.md",
       "owner": "kit"
     },
     {
