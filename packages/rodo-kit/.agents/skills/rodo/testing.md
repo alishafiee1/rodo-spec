@@ -1,3 +1,8 @@
+---
+name: testing
+when: Writing or fixing tests, CI test jobs, or preparing a deploy.
+summary: E2E test rules and pre-deploy checklist.
+---
 > یادداشت فارسی: تست اختیاری است ولی پیشنهاد می‌شود، به‌خصوص برای قابلیت‌ها. این فایل قواعد نوشتن تست e2e (مرورگری) و چک‌لیست قبل از دیپلوی است.
 
 # Testing and deploy playbook

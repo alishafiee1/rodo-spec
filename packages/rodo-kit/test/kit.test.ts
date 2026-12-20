@@ -11,6 +11,7 @@ const read = (rel: string) => readFileSync(join(KIT, rel), 'utf8').replaceAll('\
 const walk = (d: string): string[] =>
   readdirSync(join(KIT, d)).flatMap((n) => (statSync(join(KIT, d, n)).isDirectory() ? walk(`${d}/${n}`) : [`${d}/${n}`]));
 const skill = () => read(`${SKILL_DIR}/SKILL.md`);
+const reference = () => read(`${SKILL_DIR}/reference.md`);
 const planner = () => read(`${SKILL_DIR}/planner.md`);
 const headings = (text: string) => [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]!.trim());
 
@@ -40,7 +41,7 @@ describe('kit manifest', () => {
   it('lists every kit file with the right version and no 2.0 install scripts', () => {
     const m = JSON.parse(read('kit-manifest.json'));
     expect(m.version).toBe(read('KIT_VERSION').trim());
-    expect(m.version).toBe('2.8.0');
+    expect(m.version).toBe('2.9.0');
     expect(m.files.map((f: { src: string }) => f.src).sort()).toEqual(walk('.agents').sort());
     expect(m.projectTemplate.map((f: { src: string }) => f.src).sort()).toEqual(walk('project-template').sort());
     // fixtures/kit-2.0.0 keeps the old 2.0 scripts on purpose (legacy-hash and migration tests); it is never bundled
@@ -119,7 +120,7 @@ describe('workflow key (tests 3-4, R16)', () => {
 
 describe('SKILL.md text (R1, R6, R8-R11, R17-R19)', () => {
   it('has the ask rule, the clarification text and the document kinds', () => {
-    const s = skill();
+    const s = reference();
     expect(s).toContain('The goal is less rework, not more conversation');
     expect(s).toContain('Do not turn ordinary clarification questions into');
     for (const k of ['CURRENT', 'ACTIVE CYCLE', 'HISTORICAL']) expect(s).toContain(k);
@@ -127,13 +128,13 @@ describe('SKILL.md text (R1, R6, R8-R11, R17-R19)', () => {
   });
 
   it('forbids git pull/fetch/merge/rebase and tells the user once when behind', () => {
-    const s = skill();
+    const s = reference();
     expect(s).toContain('Do **not** run `git pull`, `git fetch`, `git merge` or `git rebase`');
     expect(s).toContain('tell the user once');
   });
 
   it('keeps approvals, decisions, boards and archive confirmation with people', () => {
-    const s = skill();
+    const s = reference();
     expect(s).toContain('`- Answer:` lines under a decision');
     expect(s).toContain('unticked `[approval]` step');
     expect(s).toContain('**Never create a board yourself**');
@@ -180,7 +181,7 @@ describe('playbooks and RULES.md (tests 7-8, R12-R15)', () => {
 
   it('the agents block is the short ref/14 §9 text', () => {
     const b = read('agents-block.md');
-    expect(b).toContain('kit 2.8.0');
+    expect(b).toContain('kit 2.9.0');
     expect(b).toContain('Never run `git pull`, `git fetch`, `git merge` or `git rebase`');
   });
 });

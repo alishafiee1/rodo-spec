@@ -1,3 +1,8 @@
+---
+name: version-test
+when: Comparing the output of two kit versions.
+summary: A/B test procedure for kit versions.
+---
 # Testing the output of a kit version (A/B test)
 
 Use when someone asks "is the new kit version better than the old one?". Never answer from feeling: give the same job to fresh helpers, one per version, and compare what they wrote. One run proves nothing, so repeat it at least twice.

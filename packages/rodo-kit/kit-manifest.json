@@ -1,5 +1,5 @@
 {
-  "version": "2.8.0",
+  "version": "2.9.0",
   "files": [
     {
       "src": ".agents/skills/rodo/SKILL.md",
@@ -29,6 +29,11 @@
     {
       "src": ".agents/skills/rodo/project-docs.md",
       "dest": ".agents/skills/rodo/project-docs.md",
+      "owner": "kit"
+    },
+    {
+      "src": ".agents/skills/rodo/reference.md",
+      "dest": ".agents/skills/rodo/reference.md",
       "owner": "kit"
     },
     {

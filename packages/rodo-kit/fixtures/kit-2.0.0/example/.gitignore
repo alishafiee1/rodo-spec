@@ -1,5 +1,6 @@
 # RODO: cards are synced with the board, not with git
 *.rodo.md
+!rodo/cycles/*/card.rodo.md
 .rodo/
 node_modules/
 .features-gen/

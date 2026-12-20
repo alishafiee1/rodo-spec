@@ -123,9 +123,16 @@ export async function main(argv: string[], prompt: Prompter = stdinPrompter()): 
     try {
       code = await fn(ctx);
     } catch (e) {
-      if (!(e instanceof CliError)) throw e;
-      process.stderr.write(`${e.message}\n`);
-      code = e.exitCode;
+      if (e instanceof CliError) {
+        process.stderr.write(`${e.message}\n`);
+        code = e.exitCode;
+      } else {
+        // never exit 1 silently: say what went wrong
+        const err = e as { code?: string; status?: number; message?: string };
+        const label = err.code ? `${err.code}: ` : 'ERROR: ';
+        process.stderr.write(`${label}${err.message ?? String(e)}${err.status ? ` (HTTP ${err.status})` : ''}\n`);
+        code = 1;
+      }
     }
   });
   program.exitOverride();

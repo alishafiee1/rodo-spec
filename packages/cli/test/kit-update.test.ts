@@ -37,7 +37,7 @@ describe('kit install and update (R1)', () => {
     expect(repo.read(CODER)).toBe('MY EDITED CODER\n');
     expect(repo.read(`${CODER}.rodo-new`)).toBe('NEW CODER TEXT\n');
     expect(r.stdout).toContain(`KIT_FILE_KEPT: ${CODER}`);
-    expect(r.stdout).toContain('2.8.0 → 9.9.9-dev');
+    expect(r.stdout).toContain('2.9.0 → 9.9.9-dev');
   });
 
   it('an unchanged kit file is overwritten with the new version', async () => {

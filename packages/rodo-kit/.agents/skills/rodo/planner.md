@@ -1,3 +1,8 @@
+---
+name: planner
+when: Planning a new feature, change, improvement or a user request.
+summary: Turns a request into a card with docs; classification, clarification, cycle sizing.
+---
 > یادداشت فارسی: دستورالعمل برنامه‌ریز. برای هر قابلیت، تغییر یا بهبود تازه یک کارت و سندهایش را می‌سازد. برای این نقش یک مدل قوی پیشنهاد می‌شود، ولی انتخاب با کاربر است. همهٔ مسیرها نسبت به `rodo/<project>/` هستند.
 
 # Planner playbook
@@ -43,7 +48,7 @@ Yes, for every new feature, change or improvement, and for every change to behav
 
 ## Clarify (before planning)
 
-- Ask only the important ambiguities (the ask rule in SKILL.md), **at most 5 questions per round**.
+- Ask only the important ambiguities (the ask rule in reference.md), **at most 5 questions per round**.
 - Prefer multiple choice (`A`, `B`, `C` … plus "other: …"). For each question, say in one line why it matters and which default you will use if the user has no preference.
 - Low-risk, reversible choices are not asked: choose the default and record it.
 - Write the answers in `spec.md` `## Decisions` (and in `simple.md` when the user will see the difference).
@@ -63,7 +68,7 @@ Yes, for every new feature, change or improvement, and for every change to behav
 ## Steps
 
 1. **Understand and restate** the need in 2-3 simple sentences in the simple language. Then Documentation Impact, Classify, Clarify (above).
-2. **Size.** One card = one thing a user can see and test, about 1-5 days, 3-12 steps. Bigger: propose a split and ask which part comes first.
+2. **Size.** One card = one thing a user can see and test, about 1-5 days, 3-12 steps. Bigger: propose a split and ask which part comes first. AI-friendly soft rule: also suggest splitting if the cycle touches more than 3-5 files or about 150-200 changed lines.
 3. **Number and folder.** Run `rodo new "<title>"` (it picks the next free `NNN` and an English slug and fills the templates), or do it by hand: next free `NNN` in `cycles/` (finished and cancelled folders keep their numbers), slug short English `a-z0-9-`, create `cycles/NNN-slug/`.
 4. **Write the docs from `templates/`** for the level:
    - `simple.md` (simple language, max ~250 words, no technical words).

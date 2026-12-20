@@ -1,3 +1,8 @@
+---
+name: project-docs
+when: Writing or updating project-overview.md or how-it-works.md.
+summary: Rules for the two short plain project documents.
+---
 > یادداشت فارسی: قانون نگارش دو سند سادهٔ پروژه: `project-overview.md` برای کارفرما و `how-it-works.md` برای یک مبتدی. این سندها همیشه کوتاه می‌مانند و پیش از شروع کار با طرح تازه هماهنگ می‌شوند. همهٔ مسیرها نسبت به `rodo/<project>/` هستند.
 
 # Project docs playbook

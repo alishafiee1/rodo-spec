@@ -1,3 +1,8 @@
+---
+name: small-change
+when: Typo, style, refactor or fix that does not change described behaviour.
+summary: QUICK level: no card, one CHANGELOG line.
+---
 > یادداشت فارسی: تغییر کوچکی که رفتار توضیح‌داده‌شده در کارت‌ها، spec یا سناریوها را عوض نمی‌کند کارت نمی‌خواهد؛ فقط یک خط در `rodo/<project>/CHANGELOG.md` (تاریخ، چه، چرا، فایل‌ها).
 
 # Small change playbook (no card)

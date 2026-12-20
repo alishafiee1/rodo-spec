@@ -53,11 +53,13 @@ export async function runStatus(ctx: Ctx, a: { local?: boolean }): Promise<numbe
     const head = gitHead(d.root);
     const branch = gitBranch(d.root);
 
-    const board = a.local ? null : await boardChanges(ref.project?.serverUrl ?? null, ref.project?.boardId ?? null, state as never, CLI_VERSION);
+    const view = a.local ? null : await boardChanges(ref.project?.serverUrl ?? null, ref.project?.boardId ?? null, state as never, CLI_VERSION);
+    const board = view && !view.problem ? view : null;
+    const serverLine = board ? `connected · board seq ${board.seq}` : view?.problem ? `board ${view.problem}${view.problem === 'unauthenticated' ? ' (run rodo login)' : ' (run rodo doctor)'}` : 'not connected';
     if (ref.legacy) ctx.out.line(LEGACY_MSG);
     const bound = ref.project?.boardId ? `board ${ref.project.boardId}` : 'not connected to a board';
     ctx.out.line(`Project  ${ref.slug}  (${bound})${branch ? `      branch ${branch}${head ? ` @ ${head.slice(0, 7)}` : ''}` : ''}`);
-    ctx.out.line(`Sync     ${last ? `last ${stamp(last.finishedAt)} · ${last.mode}` : 'never'}  (server: ${board ? `connected · board seq ${board.seq}` : 'not connected'})`);
+    ctx.out.line(`Sync     ${last ? `last ${stamp(last.finishedAt)} · ${last.mode}` : 'never'}  (server: ${serverLine})`);
     ctx.out.line('');
     ctx.out.line(`${'Card'.padEnd(44)} ${'Board'.padEnd(12)} ${'Local'.padEnd(12)} Sync`);
     const rows = cards.map((c) => {
@@ -79,7 +81,7 @@ export async function runStatus(ctx: Ctx, a: { local?: boolean }): Promise<numbe
     if (dec) ctx.out.line(`${t(lang, 'status.waitingDecision')}: ${dec}`);
     if (apr) ctx.out.line(`${t(lang, 'status.waitingApproval')}: ${apr}`);
     projects.push({
-      project: ref.slug, boardId: ref.project?.boardId ?? null, branch, head, lastSyncAt: last?.finishedAt ?? null,
+      project: ref.slug, boardId: ref.project?.boardId ?? null, ...(view ? { boardProblem: view.problem } : {}), branch, head, lastSyncAt: last?.finishedAt ?? null,
       cards: rows.map(({ label: _l, ...r }) => r), waitingDecision: dec, waitingApproval: apr, conflicts: lost,
     });
   }

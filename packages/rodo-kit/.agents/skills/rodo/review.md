@@ -1,3 +1,8 @@
+---
+name: review
+when: Before closing a MAJOR card or when a review is requested.
+summary: Review checklists: simplify, correctness, docs consistency.
+---
 # Review checklists
 
 Use before closing a MAJOR card (recommended) or whenever the user asks for a review. A review reads the diff; it never replaces tests. Report findings in plain words, most serious first, and fix them (FIX → VERIFY).

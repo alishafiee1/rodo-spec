@@ -185,11 +185,28 @@ export async function serverChecks(d: Discovery, checks: Check[]): Promise<Check
   const offset = time.serverTimeMs + (Date.now() - t0) / 2 - Date.now();
   set(Math.abs(offset) > 300_000 ? { id: 'clock', project: null, level: 'WARN', message: `your computer clock is off by ${Math.round(offset / 60_000)} min`, fix: 'fix the system time' } : { id: 'clock', project: null, level: 'OK', message: 'clock agrees with the server' });
 
+  // each project talks to its own server with its own token
+  const apis = new Map<string, Awaited<ReturnType<typeof apiHttp>> | null>([[server, api]]);
+  const rebind = 'bind the project to another board (rodo init --rebind --board <id>)';
   for (const p of bound) {
     const slug = p.slug;
+    const pServer = p.project!.serverUrl!;
     try {
-      const meta = await api.http.get<MetaResponse>(`/v1/sync/boards/${p.project!.boardId}/meta`);
-      const boards = await api.http.get<{ id: string; canWrite: boolean }[]>('/v1/sync/boards');
+      if (!apis.has(pServer)) {
+        const t = getToken(pServer);
+        apis.set(pServer, t ? await apiHttp(pServer, t.token, CLI_VERSION) : null);
+      }
+      const pApi = apis.get(pServer);
+      if (!pApi) {
+        set({ id: 'binding', project: slug, level: 'WARN', message: `no token for ${pServer}`, fix: 'run rodo login --server ' + pServer });
+        continue;
+      }
+      const meta = await pApi.http.get<MetaResponse>(`/v1/sync/boards/${p.project!.boardId}/meta`);
+      if (meta.board.archived) {
+        set({ id: 'binding', project: slug, level: 'FAIL', message: `BOARD_ARCHIVED: board "${meta.board.title}" is archived on the web`, fix: rebind });
+        continue;
+      }
+      const boards = await pApi.http.get<{ id: string; canWrite: boolean }[]>('/v1/sync/boards');
       const mine = boards.find((b) => b.id === p.project!.boardId);
       set(mine && !mine.canWrite ? { id: 'binding', project: slug, level: 'WARN', message: 'you can read this board but not write', fix: 'ask a board admin for write access' } : { id: 'binding', project: slug, level: 'OK', message: `bound to board "${meta.board.title}"` });
       const fp = repoFingerprint(d.root);
@@ -198,7 +215,7 @@ export async function serverChecks(d: Discovery, checks: Check[]): Promise<Check
       } else set({ id: 'repository', project: slug, level: 'OK', message: 'repository identity matches the board' });
     } catch (e) {
       const gone = e instanceof ApiError && (e.code === 'BOARD_ARCHIVED' || e.status === 404 || e.status === 403);
-      set({ id: 'binding', project: slug, level: gone ? 'FAIL' : 'WARN', message: e instanceof ApiError ? `${e.code}: ${e.message}` : 'board check failed', fix: gone ? 'bind the project to another board (rodo init --board)' : undefined });
+      set({ id: 'binding', project: slug, level: gone ? 'FAIL' : 'WARN', message: e instanceof ApiError ? `${e.code}: ${e.message}` : 'board check failed', fix: gone ? rebind : undefined });
     }
   }
   return out;

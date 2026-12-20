@@ -1,4 +1,4 @@
-# The RODO method: guide for people (kit 2.8.0)
+# The RODO method: guide for people (kit 2.9.0)
 
 > This file is for you, not for the AI. The AI reads the same rules from `.agents/skills/rodo/`.
 

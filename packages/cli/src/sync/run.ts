@@ -1,6 +1,6 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { cardStateToModel, diffModels, emptyModel, isEmptyChanges, serializeCard, type CardModel, type Finding } from '@rodo/card-format';
+import { canonicalHash, cardStateToModel, diffModels, emptyModel, isEmptyChanges, serializeCard, type CardModel, type Finding } from '@rodo/card-format';
 import type { CardState, ChangesResponse, MetaResponse, OpResult, PushOp, ValidationReport } from '@rodo/protocol';
 import { getToken } from '../auth/token-store';
 import { scanCards, type CardFile, type ScanOptions } from '../core/cards';
@@ -15,7 +15,7 @@ import { Http } from '../net/http';
 import { computeOffset, editedAt as clampEditedAt, formatOffset } from './clock';
 import { applyMarkers, buildReport, type ExtraFindings, type LastSync } from './offline';
 import { sendBatches, sendValidation, splitBatches, type PlannedOp, type PushEnvelope } from './push';
-import { newState, readBase, readState, writeState, type SyncState } from './state';
+import { newState, readBase, readState, writeBase, writeState, type SyncState } from './state';
 import { conflictValue, materializePath, moveToTrash, regenerate, saveLocalCopy, saveServerCopy, writeCard } from './write-back';
 
 export interface SyncFlags {
@@ -73,6 +73,8 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
 
   let state: SyncState | null = readState(dir);
   const link: { online: { http: Http; st: SyncState; offsetMs: number } | null } = { online: null };
+  // the lock is always released, even when something unexpected throws (no stale sync.lock)
+  try {
   try {
     const serverUrl = project.serverUrl;
     if (!project.boardId || !serverUrl) {
@@ -84,11 +86,14 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
         exit = 4;
       } else {
         state ??= newState({ serverUrl, apiBaseUrl: serverUrl, boardId: project.boardId, deviceId: tok.deviceId });
-        if (state.boardId !== project.boardId) {
+        if (state.boardId !== project.boardId || state.serverUrl !== serverUrl) {
           // project.json now points to another board (a teammate rebound it): the old position would skip cards of the new board
           notes.push(`BOARD_CHANGED: project.json points to board ${project.boardId}, the sync state was for ${state.boardId}; the sync position was reset`);
           state = newState({ serverUrl, apiBaseUrl: serverUrl, boardId: project.boardId, deviceId: tok.deviceId });
+          if (!flags.dryRun) rmSync(join(dir, '.rodo', 'base'), { recursive: true, force: true });
         }
+        // another user logged in on this machine: pushes must carry the current device
+        if (tok.deviceId && state.deviceId !== tok.deviceId) state.deviceId = tok.deviceId;
         const online = await runOnline();
         if (online) mode = 'online';
       }
@@ -121,13 +126,15 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
       writeState(dir, state);
     }
   }
-  release();
   const s = report.summary;
   const head =
     mode === 'online'
       ? `rodo/${ref.slug}  ▸ pulled ${counters.pulled} · pushed ${counters.pushed}${counters.created ? ` (${counters.created} new)` : ''}${counters.archived ? ` (${counters.archived} archived)` : ''} · conflicts ${conflicts.length} · errors ${s.errors} · warnings ${s.warnings}   [clock: ${clock.source === 'server' ? `server ${formatOffset(clock.offsetMs)}` : 'system'}]`
       : `rodo/${ref.slug}  ▸ offline · files ${s.files} · errors ${s.errors} · warnings ${s.warnings}`;
   return { exit, report, cards, extra, notes, header: head };
+  } finally {
+    release();
+  }
 
   // ------------------------------------------------------------------------
 
@@ -282,6 +289,10 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
       return;
     }
     if (entry && entry.baseRev === R.rev) return; // already have it
+    if (!entry && local?.model && !local.errors.length && isEmptyChanges(diffModels(cardStateToModel(R), local.model))) {
+      adopt(st, R, local); // same card on both sides but no state (reconnect, deleted state.json): track it from now on
+      return;
+    }
     if (!entry || !readBase(dir, R.id)) return; // a file with this id that this checkout never synced: the plan step handles it
 
     if (!local) {
@@ -305,6 +316,20 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
       counters.pulled++;
     }
     // both changed: the file stays as it is, the push (with the old baseRev) lets the server decide; the result is written back afterwards
+  }
+
+  /** Records a card that already matches the board, without rewriting the file: state entry + base copy. */
+  function adopt(st: SyncState, R: CardState, local: CardFile) {
+    writeBase(dir, R);
+    st.cards[R.id] = {
+      path: local.path,
+      baseRev: R.rev,
+      baseHash: canonicalHash(cardStateToModel(R)),
+      fileHash: sha256(readFileSync(local.abs, 'utf8')),
+      simpleDocHash: null,
+      simpleDocBranch: null,
+      lastSyncAt: Date.now() + st.clock.offsetMs,
+    };
   }
 
   /** The cycle's simple.md, when it is new or changed since the last push. */
@@ -334,7 +359,7 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
       const id = m.id;
       if (!id) {
         const tid = m.tempId ?? tempId();
-        if (!m.tempId) {
+        if (!m.tempId && !flags.dryRun) {
           // crash safety: the tempId is in the file before the request leaves
           writeFileSync(c.abs, serializeCard({ ...m, tempId: tid }, { original: readFileSync(c.abs, 'utf8') }));
         }
@@ -356,7 +381,10 @@ export async function syncProject(root: string, ref: ProjectRef, flags: SyncFlag
       const changes = diffModels(cardStateToModel(base), m);
       const simple = simpleInfo(c, entry);
       const moved = !!entry && entry.path !== c.path;
-      if (isEmptyChanges(changes) && !simple && !moved) continue;
+      if (isEmptyChanges(changes) && !simple && !moved) {
+        if (!entry && !flags.dryRun) adopt(st, base, c);
+        continue;
+      }
       if (simple && entry?.simpleDocBranch && branch && entry.simpleDocBranch !== branch) {
         add(c.path, 'warnings', 'SIMPLE_DOC_BRANCH_CHANGED', `simple.md was last pushed from branch ${entry.simpleDocBranch}, now ${branch}`);
       }

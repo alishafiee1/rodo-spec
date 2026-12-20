@@ -1,3 +1,8 @@
+---
+name: coder
+when: Implementing or continuing a card.
+summary: Coder steps, lean execution, verify and fix loop, progress notes.
+---
 > یادداشت فارسی: دستورالعمل کدنویس. از روی کارت کار کن، فقط ارجاع‌ها را بخوان، قدم‌به‌قدم جلو برو، سندها را درست نگه دار، و آخر هر جلسه «Progress notes» را به‌روز کن. همهٔ مسیرها نسبت به `rodo/<project>/` هستند.
 
 # Coder playbook
@@ -6,7 +11,13 @@ You implement one card. Any model may do this; the user chooses.
 
 ## Before you start (every session)
 
-Follow "Session start" in SKILL.md (git check without pulling → rodo sync → rodo resume → refs only → approval check → answered decisions). Then set `status: in_progress`.
+Follow "Session start" in reference.md (git check without pulling → rodo sync → rodo resume → refs only → approval check → answered decisions). Then set `status: in_progress`.
+
+## Lean execution
+
+- Read ONLY the files listed in the card's scope/references; do not scan unrelated files.
+- Run ONLY the card's targeted test command by default, not the full suite (run broader tests only when needed or before merge).
+- Optional: add a short token/turns note in Progress notes when helpful.
 
 ## Doing the steps
 
@@ -32,7 +43,7 @@ If your change makes a project doc wrong (`project/*`, the card's `spec.md`), fi
 
 ## Stuck
 
-Use the stuck rule in SKILL.md: same failure signature twice → `status: blocked`, `blockerType: test` or `technical`, a plain `statusReason:`, ask the user. Waiting for an answer, a key or another card → `status: blocked` with the matching `blockerType` (`decision`, `permission`, `external`). If only the user can choose, write a `## Decision:` section (SKILL.md). When solved: `status: in_progress`, remove `statusReason` and `blockerType`. Never set `cancelled` yourself; only with the user's OK.
+Use the stuck rule in reference.md: same failure signature twice → `status: blocked`, `blockerType: test` or `technical`, a plain `statusReason:`, ask the user. Waiting for an answer, a key or another card → `status: blocked` with the matching `blockerType` (`decision`, `permission`, `external`). If only the user can choose, write a `## Decision:` section (SKILL.md). When solved: `status: in_progress`, remove `statusReason` and `blockerType`. Never set `cancelled` yourself; only with the user's OK.
 
 ## Verify and fix
 
@@ -67,7 +78,7 @@ When the steps are done and verified, follow `clean.md` (and `review.md` for MAJ
 
 ## End of every session
 
-Follow "Session close" in SKILL.md. Always finish with `rodo sync`.
+Follow "Session close" in reference.md. Always finish with `rodo sync`.
 
 ## Close (all steps ticked)
 

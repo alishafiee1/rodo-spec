@@ -1,3 +1,8 @@
+---
+name: clean
+when: Before closing any card, to keep code small and clean.
+summary: Short clean-code formulas for files touched by the card.
+---
 # Clean code formulas
 
 Short rules for code you write or touch in a card. They keep the project small and easy to extend. Apply them to the files of this card only; never start a repo-wide cleanup without a card of its own.

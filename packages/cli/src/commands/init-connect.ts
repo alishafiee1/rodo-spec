@@ -11,7 +11,7 @@ import { readProject, writeProject } from '../core/project';
 import { ApiError } from '../net/errors';
 import type { Http } from '../net/http';
 import { syncProject } from '../sync/run';
-import { newState, writeState } from '../sync/state';
+import { newState, readState, writeState } from '../sync/state';
 import { addGitignore, CARDS_LINE, missingGitignoreLines } from '../kit/project-scaffold';
 import { nextSteps } from './init';
 import { execFileSync } from 'node:child_process';
@@ -26,7 +26,7 @@ const pick = async (ctx: Ctx, title: string, rows: string[], zero?: string): Pro
   ctx.out.line(title);
   rows.forEach((r, i) => ctx.out.line(`  ${i + 1}) ${r}`));
   if (zero) ctx.out.line(`  0) ${zero}`);
-  const n = Number(await ctx.prompt.ask('Number', '1'));
+  const n = Number(await ctx.prompt.ask('Number', !rows.length && zero ? '0' : '1'));
   if (!Number.isInteger(n) || n < (zero ? 0 : 1) || n > rows.length) throw new CliError('USAGE', 'USAGE: not a number from the list', 2);
   return n;
 };
@@ -48,7 +48,9 @@ export async function connectProject(ctx: Ctx, root: string, slug: string, a: In
       const { http } = await apiHttp(server, tok.token, CLI_VERSION);
       await http.get('/v1/devices/me');
     } catch (e) {
-      if (e instanceof ApiError && (e.status === 401 || e.offline === false)) tok = null;
+      // only 401 means "not logged in"; any other server error keeps the token and stops with a clear message
+      if (e instanceof ApiError && e.status === 401) tok = null;
+      else if (e instanceof ApiError && !e.offline) throw new CliError(e.code, `${e.code}: the server could not check your login (HTTP ${e.status}): ${e.message}. Your token was kept; try again later`, e.status === 403 ? 4 : 1);
       else throw e;
     }
   }
@@ -104,7 +106,10 @@ export async function connectProject(ctx: Ctx, root: string, slug: string, a: In
   }
   if (current.boardId && current.boardId !== boardId) rmSync(join(projectDir, '.rodo', 'base'), { recursive: true, force: true });
   writeProject(projectDir, { ...current, serverUrl: server, boardId, repoFingerprint: fp });
-  const state = newState({ serverUrl: server, apiBaseUrl, boardId, deviceId: me.deviceId });
+  // same board on the same server: keep the cards and the sync position, only refresh device and meta
+  const prev = readState(projectDir);
+  const same = prev && prev.boardId === boardId && prev.serverUrl === server;
+  const state = same ? { ...prev, apiBaseUrl, deviceId: me.deviceId } : newState({ serverUrl: server, apiBaseUrl, boardId, deviceId: me.deviceId });
   state.meta = meta;
   writeState(projectDir, state);
   out.line(`Bound rodo/${slug} to board "${meta.board.title}" on ${server}`);

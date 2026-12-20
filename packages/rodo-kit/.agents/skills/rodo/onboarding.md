@@ -1,3 +1,8 @@
+---
+name: onboarding
+when: Repo has code but no rodo/<project>/ folder yet.
+summary: Creating rodo/<project>/ without changing existing files.
+---
 > یادداشت فارسی: برای پوشه‌ای که از قبل کد دارد ولی هنوز `rodo/` ندارد. هیچ چیزی پاک نمی‌شود و جابه‌جایی‌ها اول پیشنهاد می‌شوند.
 
 # Onboarding playbook (existing folder)
